@@ -1472,7 +1472,7 @@ function apri3D(p, ton, tipo) {
   const top = el("div", "testata");
   const tit = el("div", "titoli");
   tit.appendChild(el("h1", null, siglaAccordo(ton, tipo) + " in 3D"));
-  tit.appendChild(el("div", "sottotitolo", "Un dito: gira · due dita: sposta e zoom · tocca le note a destra per Do Re Mi · " + testoTab(p)));
+  tit.appendChild(el("div", "sottotitolo", "Un dito: gira · due dita: sposta e ingrandisci · tocca le note a destra per Do Re Mi · " + testoTab(p)));
   top.appendChild(tit);
   const x = el("button", "tondo", "✕"); x.onclick = chiudi3D; top.appendChild(x);
   box.appendChild(top);
@@ -1484,8 +1484,6 @@ function apri3D(p, ton, tipo) {
   r1.appendChild(bg);
   box.appendChild(r1);
   const r2 = el("div", "riga"); r2.style.marginTop = "8px";
-  r2.appendChild(bottone("−  Rimpicciolisci", false, () => v3.zoom = Math.max(0.5, v3.zoom / 1.2)));
-  r2.appendChild(bottone("+  Ingrandisci", false, () => v3.zoom = Math.min(3, v3.zoom * 1.2)));
   r2.appendChild(bottone("▶ Suona", false, () => suonaPos(p)));
   box.appendChild(r2);
   m.appendChild(box); document.body.appendChild(m);
@@ -1493,11 +1491,12 @@ function apri3D(p, ton, tipo) {
 
   const punti = new Map(); let distPrima = 0, mezzoPrima = [0, 0];
   let inizioTocco = null;
-  cv.onpointerdown = e => { inizioTocco = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); punti.set(e.pointerId, [e.clientX, e.clientY]); v3.gira = false; bg.classList.remove("on"); };
+  cv.onpointerdown = e => { inizioTocco = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); punti.set(e.pointerId, [e.clientX, e.clientY]);
+    if (punti.size === 2) { const [a, b] = [...punti.values()]; distPrima = Math.hypot(a[0] - b[0], a[1] - b[1]); mezzoPrima = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; } v3.gira = false; bg.classList.remove("on"); };
   cv.onpointermove = e => {
     if (!punti.has(e.pointerId)) return;
     const [px, py] = punti.get(e.pointerId);
-    if (punti.size === 1 && e.shiftKey) { v3.panX += e.clientX - px; v3.panY += e.clientY - py; }
+    if (punti.size === 1 && e.shiftKey) sposta(e.clientX - px, e.clientY - py);
     else if (punti.size === 1) {
       v3.yaw -= (e.clientX - px) * 0.008;
       v3.pitch = Math.max(0.1, Math.min(1.55, v3.pitch + (e.clientY - py) * 0.008));
@@ -1508,7 +1507,7 @@ function apri3D(p, ton, tipo) {
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
       if (distPrima) {
         v3.zoom = Math.max(0.5, Math.min(3, v3.zoom * d / distPrima));
-        v3.panX += mx - mezzoPrima[0]; v3.panY += my - mezzoPrima[1];
+        sposta(mx - mezzoPrima[0], my - mezzoPrima[1]);
       }
       distPrima = d; mezzoPrima = [mx, my]; inizioTocco = null;
     }
@@ -1526,6 +1525,15 @@ function apri3D(p, ton, tipo) {
   cv.onwheel = e => { e.preventDefault(); v3.zoom = Math.max(0.5, Math.min(3, v3.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); };
   const ciclo = () => { if (v3.gira) v3.yaw += 0.012; disegna3D(); v3.raf = requestAnimationFrame(ciclo); };
   ciclo();
+}
+// Trascinamento sullo schermo -> spostamento del punto di vista sul manico (lungo e attraverso)
+function sposta(dx, dy) {
+  const a = v3.assi; if (!a) return;
+  const det = a.ex[0] * a.ez[1] - a.ez[0] * a.ex[1];
+  if (Math.abs(det) < 1e-6) return;
+  const u = (dx * a.ez[1] - a.ez[0] * dy) / det, w = (a.ex[0] * dy - dx * a.ex[1]) / det;
+  v3.panX = Math.max(-14, Math.min(14, v3.panX - u));
+  v3.panY = Math.max(-4, Math.min(4, v3.panY - w));
 }
 function chiudi3D() { cancelAnimationFrame(v3.raf); const m = $("modale3d"); if (m) m.remove(); v3.cv = null; }
 document.addEventListener("keydown", e => { if (e.key === "Escape") chiudi3D(); });
@@ -1552,9 +1560,9 @@ function render3D(cv, p, ton, bem, st) {
   if (!fFuoco) for (let s = 0; s < 6; s++) if (p.dita[s] === 1 && p.tasti[s] > 0) fFuoco = p.tasti[s];
   if (!fFuoco) { const pr = p.tasti.filter(t => t > 0); fFuoco = pr.length ? Math.min(...pr) : inizio; }
   fFuoco = Math.min(fFuoco + 1, inizio + TV - 1);
-  const xF = st.intero ? LUNGO / 2 - 0.4 : (fFuoco - inizio + 0.5) * L;
+  let xF = st.intero ? LUNGO / 2 - 0.4 : (fFuoco - inizio + 0.5) * L, zF = 0;
   const raw = (x, y, z) => {
-    x = (x - xF) * mx;
+    x = (x - xF) * mx; z = z - zF;
     const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
     const y2 = y * cb + z1 * sb, z2 = -y * sb + z1 * cb;
     const s = D / (D + z2);
@@ -1580,8 +1588,12 @@ function render3D(cv, p, ton, bem, st) {
     k = Math.min(w * 0.99 / (b - a), h * 0.97 / (d - c)) * st.zoom;
     ox = w / 2 - (a + b) / 2 * k; oy = h / 2 - (c + d) / 2 * k;
   }
-  ox += st.panX || 0; oy += st.panY || 0;
+  if (!st.intero) { xF += st.panX || 0; zF = st.panY || 0; }
   const P = (x, y, z) => { const [X, Y, Z, s] = raw(x, y, z); return { x: ox + X * k, y: oy + Y * k, z: Z, s: s * k }; };
+  if (!st.intero) {   // direzioni del manico sullo schermo (servono per lo spostamento a due dita)
+    const o0 = P(xF, 0, zF), o1 = P(xF + 1, 0, zF), o2 = P(xF, 0, zF + 1);
+    st.assi = { ex: [o1.x - o0.x, o1.y - o0.y], ez: [o2.x - o0.x, o2.y - o0.y] };
+  }
   const poli = (pts, fill) => { cx.beginPath(); pts.forEach((q, i) => i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y)); cx.closePath(); cx.fillStyle = fill; cx.fill(); };
   const linea = (a, b, col, sp, cap) => { cx.strokeStyle = col; cx.lineWidth = Math.max(0.5, sp); cx.lineCap = cap || "butt"; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); };
   const disco = (x, y, z, r, fill) => { const pts = []; for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2; pts.push(P(x + Math.cos(t) * r, y, z + Math.sin(t) * r)); } poli(pts, fill); };
