@@ -48,6 +48,11 @@
   button.b.naturale:not(.on) { background:linear-gradient(var(--tinta), var(--tinta)), var(--carta); box-shadow:inset 0 0 0 1.5px var(--tintaBordo), var(--ombra); }
   button.b.grande { width:100%; padding:14px; font-size:calc(17px*var(--st)); border-radius:14px; }
   button.b.pieno { background:var(--accento); color:var(--suAccento); }
+  button.b.alterato { min-width:38px; padding:5px 8px; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+  button.b.alterato .diesis { font-size:1.1em; font-weight:400; }
+  button.b.alterato .bemolle { font-size:1.1em; font-weight:400; opacity:.75; margin-top:2px; }
+  #rigaNote button.b:not(.alterato) { font-weight:800; }
+  #rigaNote button.b:not(.alterato) .nota-it { font-weight:700; }
   .nota-it { display:block; font-size:.78em; font-weight:500; opacity:.75; }
 
   .info { display:flex; align-items:baseline; gap:14px; margin:18px 4px 12px; flex-wrap:wrap; }
@@ -96,7 +101,15 @@
   .sel { -webkit-appearance:none; appearance:none; width:100%; font-family:inherit; font-size:calc(16px*var(--st)); font-weight:600;
     color:var(--testo); background:var(--riempi); border:0; border-radius:12px; padding:10px 12px; }
   .togli { width:40px; height:40px; border-radius:50%; border:0; background:var(--riempi); color:var(--rosso); font-size:18px; font-weight:700; cursor:pointer; }
-  .duo { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .duo { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .modale { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.45); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+    display:flex; align-items:center; justify-content:center; padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); }
+  .box3d { background:var(--carta); border-radius:24px; padding:14px; width:100%; max-width:760px; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+  .box3d .riga { flex-wrap:wrap; overflow:visible; }
+  .box3d .riga button.b { flex:1 1 auto; }
+  .box3d .testata h1 { font-size:calc(26px*var(--st)); }
+  .cv3d { display:block; width:100%; aspect-ratio:4/3; max-height:58vh; margin-top:8px; border-radius:18px; touch-action:none; cursor:grab;
+    background:radial-gradient(ellipse at 50% 40%, var(--carta), var(--sfondo)); }
   .esitoProva { text-align:center; font-weight:700; font-size:calc(14px*var(--st)); margin-top:6px; }
   .esitoProva:empty { display:none; }
   .esitoProva.ok { color:var(--verde); } .esitoProva.no { color:var(--rosso); }
@@ -132,6 +145,17 @@
   #pannello .testata h1 { font-size:calc(28px*var(--st)); }
   #anteprima { flex:0 0 auto; }
   #opzioni { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:calc(40px + env(safe-area-inset-bottom)); }
+  .rigaSotto { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .rigaSotto .sottotitolo { margin-top:0; }
+  .livelloApp { flex:0 0 auto; display:flex; background:var(--riempi); border-radius:11px; padding:3px; gap:2px; }
+  .livelloApp button { border:0; background:transparent; color:var(--testo); font-family:inherit; font-weight:600;
+    font-size:calc(13px*var(--st)); padding:7px 10px; border-radius:8px; cursor:pointer; }
+  .livelloApp button.on { background:var(--accento); color:var(--suAccento); }
+  .dueColonne { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .colonna { background:var(--riempi); border-radius:16px; padding:2px 8px 10px; min-width:0; }
+  .colonna .riga { flex-wrap:wrap; overflow:visible; }
+  .colonna button.b { min-width:0; padding:8px 11px; }
+  .gruppo { color:var(--grigio); font-size:calc(12px*var(--st)); font-weight:700; margin:8px 4px 6px; }
   .pallino { flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:3px solid transparent; font-size:17px; font-weight:700; cursor:pointer; }
   .pallino.on { border-color:var(--testo); }
   input[type=range] { width:100%; accent-color:var(--accento); height:32px; }
@@ -140,7 +164,7 @@
 <body>
 <div class="wrap">
   <header class="testata">
-    <div class="titoli"><h1>Accordi per Chitarra</h1><div class="sottotitolo">Classe chitarra Ignazio</div></div>
+    <div class="titoli"><h1>Accordi per Chitarra</h1><div class="rigaSotto"><div class="sottotitolo">Classe chitarra Ignazio</div><div class="livelloApp" id="livelloApp"></div></div></div>
     <button class="tondo" id="apriStile" aria-label="Personalizza">⚙︎</button>
   </header>
 
@@ -153,7 +177,10 @@
 
   <div id="boxTipi">
     <div class="etichetta">Tipo di accordo</div>
-    <div class="riga" id="rigaTipi"></div>
+    <div class="dueColonne">
+      <div class="colonna"><div class="gruppo">Maggiori</div><div class="riga" id="rigaMagg"></div></div>
+      <div class="colonna"><div class="gruppo">Minori</div><div class="riga" id="rigaMin"></div></div>
+    </div>
   </div>
 
   <div class="info" id="boxInfo">
@@ -221,6 +248,11 @@ const TIPI = [
   T("7#5",    "settima quinta aumentata", false, [0,4,8,10]),
   T("5",      "bicordo (power chord)",    false, [0,7]),
 ];
+
+// Versione base: solo Maggiore, minore, 7, m7. Esperto: tutti i tipi.
+const TIPI_BASE = [0, 1, 2, 4];
+function tipoPermesso(i) { return imp.esperto || TIPI_BASE.includes(i); }
+function tipiGruppo(minore) { return TIPI.map((t, i) => i).filter(i => TIPI[i].minore === minore && tipoPermesso(i)); }
 
 function usaBemolli(ton, tipo) {
   const n = TONICHE[ton];
@@ -440,7 +472,7 @@ const FONT = [
   ["Corsivo",    '"Snell Roundhand", "Apple Chancery", "Segoe Script", cursive', 400],
 ];
 
-const PREDEFINITE = { sezione:"accordi", giro:0, variante:0, zona:0, mia:[[0,0],[9,1],[2,1],[7,0]], modo:"libero", diff:0, bpm:80, editAperto:false, giriAperti:false, sensibilita:3, record:0, tema:0, accento:0, font:0, testo:100, immagini:100, orizzontale:true, mancino:false, italiano:false, colonne:1, tonica:0, tipo:0 };
+const PREDEFINITE = { esperto:false, sezione:"accordi", giro:0, variante:0, zona:0, mia:[[0,0],[9,1],[2,1],[7,0]], modo:"libero", vista3d:true, diff:0, bpm:80, editAperto:false, giriAperti:false, sensibilita:3, record:0, tema:0, accento:0, font:0, testo:100, immagini:100, orizzontale:true, mancino:false, italiano:false, colonne:1, tonica:0, tipo:0 };
 let imp = Object.assign({}, PREDEFINITE);
 try {
   const s = JSON.parse(localStorage.getItem("accordi-impostazioni-v3") || "null");
@@ -476,9 +508,15 @@ function applicaStile() {
 // =====================================================================
 //  DISEGNO DELLO SCHEMA (verticale o orizzontale, destrorso o mancino)
 // =====================================================================
-function altezzaSchema() { return (imp.orizzontale ? 160 : 200) * imp.immagini / 100; }
+function altezzaSchema() {
+  if (imp.vista3d) return 190 * imp.immagini / 100; return (imp.orizzontale ? 160 : 200) * imp.immagini / 100; }
 
 function disegna(canvas, p, ton, bem, esiti) {
+  if (canvas.dataset && canvas.dataset.tre === "1") {
+    canvas.style.height = altezzaSchema() + "px";
+    if (canvas.clientWidth) render3D(canvas, p, ton, bem, { yaw: -0.25, pitch: 0.95, zoom: 1, it: imp.italiano, esiti, intero: true });
+    return;
+  }
   const w = canvas.clientWidth, h = altezzaSchema();
   if (!w) return;
   const dpr = window.devicePixelRatio || 1;
@@ -604,6 +642,13 @@ function suona(midi) {
 // =====================================================================
 const $ = id => document.getElementById(id);
 function el(tag, cls, testo) { const e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
+function bottoneAlterato(it, en, attivo, azione) {
+  const b = el("button", "b alterato" + (attivo ? " on" : ""));
+  b.appendChild(el("span", "diesis", "♯"));
+  b.appendChild(el("span", "bemolle", "♭"));
+  b.title = it + " / " + en;
+  b.onclick = azione; return b;
+}
 function bottoneNota(en, it, attivo, azione) {
   const naturale = !/[#b]/.test(en) && !/[#b]$/.test(it);
   const b = el("button", "b" + (attivo ? " on" : "") + (naturale ? " naturale" : ""));
@@ -619,6 +664,7 @@ function scheda(p, indice, tipo, conSuona, titolo, ton, esiti) {
   const dove = (p.tasti.includes(0) || p.tastoMin <= 1) ? "Prima posizione" : "Dal " + p.tastoMin + "° tasto";
   c.appendChild(el("h3", null, titolo || ((indice + 1) + ". " + dove)));
   const cv = el("canvas");
+  cv.dataset.tre = imp.vista3d ? "1" : "";
   cv.style.height = altezzaSchema() + "px";
   cv._dati = [p, ton, usaBemolli(ton, tipo), esiti];
   cv.onclick = () => suona(noteMidi(p));
@@ -630,6 +676,7 @@ function scheda(p, indice, tipo, conSuona, titolo, ton, esiti) {
     const msg = el("div", "esitoProva");
     const bp = bottone("🎤 Prova", false, () => avviaProva(p, ton, tipo, c, cv, bp, msg));
     duo.appendChild(bp);
+    duo.appendChild(bottone("🧊 3D", false, () => apri3D(p, ton, tipo)));
     c.appendChild(duo); c.appendChild(msg);
   }
   return c;
@@ -692,6 +739,13 @@ function disegnaPower() {
 function aggiornaPrincipale() {
   if (prova) fermaProva();
   const power = imp.sezione === "power", eserc = imp.sezione === "esercizi";
+  if (!tipoPermesso(imp.tipo)) { imp.tipo = 0; salva(); }
+  const la = $("livelloApp"); la.innerHTML = "";
+  [[false, "Base"], [true, "Esperto"]].forEach(([v, n]) => {
+    const b = el("button", imp.esperto === v ? "on" : "", n);
+    b.onclick = () => { if (imp.esperto !== v) { imp.esperto = v; salva(); aggiornaPrincipale(); } };
+    la.appendChild(b);
+  });
   const sz = $("sezioni"); sz.innerHTML = "";
   [["accordi","Accordi"],["power","Power Chords"],["esercizi","🎤 Esercizi"]].forEach(([id, nome]) => {
     const b = el("button", imp.sezione === id ? "on" : "", nome);
@@ -707,11 +761,13 @@ function aggiornaPrincipale() {
   if (eserc) { disegnaEsercizi(); return; }
 
   const rn = $("rigaNote"); rn.innerHTML = "";
-  TONICHE.forEach((t, i) => rn.appendChild(bottoneNota(TONICHE_IT[i], t, i === imp.tonica, () => { imp.tonica = i; salva(); aggiornaPrincipale(); })));
+  TONICHE.forEach((t, i) => rn.appendChild((/[#b]/.test(t) ? bottoneAlterato : bottoneNota)(TONICHE_IT[i], t, i === imp.tonica, () => { imp.tonica = i; salva(); aggiornaPrincipale(); })));
   const sel = rn.children[imp.tonica];
   if (sel) rn.scrollLeft = sel.offsetLeft - rn.clientWidth / 2 + sel.offsetWidth / 2;
-  const rt = $("rigaTipi"); rt.innerHTML = "";
-  TIPI.forEach((t, i) => rt.appendChild(bottone(t.sigla || "Magg.", i === imp.tipo, () => { imp.tipo = i; salva(); aggiornaPrincipale(); })));
+  [["rigaMagg", false], ["rigaMin", true]].forEach(([id, minore]) => {
+    const rt = $(id); rt.innerHTML = "";
+    tipiGruppo(minore).forEach(i => rt.appendChild(bottone(TIPI[i].sigla || "Magg.", i === imp.tipo, () => { imp.tipo = i; salva(); aggiornaPrincipale(); })));
+  });
 
   const tipo = power ? TIPO_POWER : TIPI[imp.tipo];
   $("sigla").textContent = siglaAccordo(imp.tonica, tipo);
@@ -784,7 +840,9 @@ function costruisciOpzioni() {
   o.appendChild(cursore("Dimensione testo", "testo", 70, 160));
   o.appendChild(cursore("Dimensione schemi", "immagini", 60, 180));
 
-  o.appendChild(el("div", "etichetta", "Orientamento schemi"));
+  o.appendChild(el("div", "etichetta", "Stile degli schemi"));
+  o.appendChild(scelta(["2D", "🧊 3D"], imp.vista3d ? 1 : 0, i => { imp.vista3d = i === 1; cambia(); }));
+  o.appendChild(el("div", "etichetta", "Orientamento schemi (2D)"));
   o.appendChild(scelta(["▯  Verticale", "▭  Orizzontale"], imp.orizzontale ? 1 : 0, i => {
     const nuovo = i === 1;
     if (nuovo !== imp.orizzontale) { imp.orizzontale = nuovo; imp.colonne = nuovo ? 1 : 2; }
@@ -799,7 +857,7 @@ function costruisciOpzioni() {
 
   const reset = bottone("↺  Ripristina impostazioni originali", false, () => {
     const t = imp.tonica, ti = imp.tipo;
-    imp = Object.assign({}, PREDEFINITE, { tonica: t, tipo: ti, sezione: imp.sezione, giro: imp.giro, variante: imp.variante, zona: imp.zona, mia: imp.mia, record: imp.record });
+    imp = Object.assign({}, PREDEFINITE, { tonica: t, tipo: ti, esperto: imp.esperto, sezione: imp.sezione, giro: imp.giro, variante: imp.variante, zona: imp.zona, mia: imp.mia, record: imp.record });
     cambia();
   });
   reset.style.width = "100%"; reset.style.marginTop = "24px";
@@ -1028,7 +1086,14 @@ function editorSequenza() {
     const sn = el("select", "sel");
     TONICHE_IT.forEach((n, i) => { const o = el("option", null, n + "  (" + TONICHE[i] + ")"); o.value = i; if (i === ton) o.selected = true; sn.appendChild(o); });
     const st = el("select", "sel");
-    TIPI.forEach((t, i) => { const o = el("option", null, t.sigla ? t.sigla + " · " + t.nome : "Maggiore"); o.value = i; if (i === tipoI) o.selected = true; st.appendChild(o); });
+    [["Maggiori", false], ["Minori", true]].forEach(([nomeG, minore]) => {
+      const og = el("optgroup"); og.label = nomeG;
+      TIPI.forEach((t, i) => {
+        if (t.minore !== minore || (!tipoPermesso(i) && i !== tipoI)) return;
+        const o = el("option", null, t.sigla ? t.sigla + " · " + t.nome : "Maggiore"); o.value = i; if (i === tipoI) o.selected = true; og.appendChild(o);
+      });
+      st.appendChild(og);
+    });
     const cambiaRiga = () => { imp.mia[k] = [+sn.value, +st.value]; imp.variante = "mia"; salva(); ricominciaGiro(); disegnaEsercizi(); };
     sn.onchange = cambiaRiga; st.onchange = cambiaRiga;
     r.appendChild(sn); r.appendChild(st);
@@ -1299,6 +1364,244 @@ function valutaAccordo() {
     pausaFino = performance.now() + 500;
     disegnaEsercizi();
   }
+}
+
+// =====================================================================
+//  VISTA 3D DELL'ACCORDO
+// =====================================================================
+const v3 = { yaw: -0.3, pitch: 0.8, zoom: 1, gira: false, raf: 0, p: null, cv: null };
+function mixa(hex, t, verso) {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(verso.slice(1), 16);
+  const c = sh => Math.round((a >> sh & 255) * (1 - t) + (b >> sh & 255) * t);
+  return "rgb(" + c(16) + "," + c(8) + "," + c(0) + ")";
+}
+function apri3D(p, ton, tipo) {
+  chiudi3D();
+  Object.assign(v3, { p, ton, tipo, bem: usaBemolli(ton, tipo), it: imp.italiano, etichette: [], zoom: 1, gira: false, yaw: -0.3, pitch: 0.8 });
+  const m = el("div", "modale"); m.id = "modale3d";
+  m.onclick = e => { if (e.target === m) chiudi3D(); };
+  const box = el("div", "box3d");
+  const top = el("div", "testata");
+  const tit = el("div", "titoli");
+  tit.appendChild(el("h1", null, siglaAccordo(ton, tipo) + " in 3D"));
+  tit.appendChild(el("div", "sottotitolo", "Trascina per girarlo · tocca le note a destra per Do Re Mi · " + testoTab(p)));
+  top.appendChild(tit);
+  const x = el("button", "tondo", "✕"); x.onclick = chiudi3D; top.appendChild(x);
+  box.appendChild(top);
+  const cv = el("canvas", "cv3d"); box.appendChild(cv);
+  const r1 = el("div", "riga"); r1.style.marginTop = "10px";
+  const bg = bottone("🔄 Gira", false, () => { v3.gira = !v3.gira; bg.classList.toggle("on", v3.gira); });
+  [["Chitarrista", -0.3, 0.8], ["Dall'alto", 0, 1.5], ["Di lato", -0.95, 0.35]].forEach(([n, y, pi]) =>
+    r1.appendChild(bottone(n, false, () => { v3.yaw = y; v3.pitch = pi; v3.gira = false; bg.classList.remove("on"); })));
+  r1.appendChild(bg);
+  box.appendChild(r1);
+  const r2 = el("div", "riga"); r2.style.marginTop = "8px";
+  r2.appendChild(bottone("−  Rimpicciolisci", false, () => v3.zoom = Math.max(0.5, v3.zoom / 1.2)));
+  r2.appendChild(bottone("+  Ingrandisci", false, () => v3.zoom = Math.min(3, v3.zoom * 1.2)));
+  r2.appendChild(bottone("▶ Suona", false, () => suona(noteMidi(p))));
+  box.appendChild(r2);
+  m.appendChild(box); document.body.appendChild(m);
+  v3.cv = cv;
+
+  const punti = new Map(); let distPrima = 0;
+  let inizioTocco = null;
+  cv.onpointerdown = e => { inizioTocco = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); punti.set(e.pointerId, [e.clientX, e.clientY]); v3.gira = false; bg.classList.remove("on"); };
+  cv.onpointermove = e => {
+    if (!punti.has(e.pointerId)) return;
+    const [px, py] = punti.get(e.pointerId);
+    if (punti.size === 1) {
+      v3.yaw -= (e.clientX - px) * 0.008;
+      v3.pitch = Math.max(0.1, Math.min(1.55, v3.pitch + (e.clientY - py) * 0.008));
+    }
+    punti.set(e.pointerId, [e.clientX, e.clientY]);
+    if (punti.size === 2) {
+      const [a, b] = [...punti.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (distPrima) v3.zoom = Math.max(0.5, Math.min(3, v3.zoom * d / distPrima));
+      distPrima = d;
+    }
+  };
+  cv.onpointercancel = e => { punti.delete(e.pointerId); distPrima = 0; };
+  cv.onpointerup = e => {
+    punti.delete(e.pointerId); distPrima = 0;
+    // Tocco (senza trascinare) sui nomi delle note a destra: lettere ⇄ Do Re Mi
+    if (inizioTocco && Math.hypot(e.clientX - inizioTocco[0], e.clientY - inizioTocco[1]) < 8) {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (v3.etichette.some(t => Math.hypot(x - t.x, y - t.y) < Math.max(22, t.r))) v3.it = !v3.it;
+    }
+    inizioTocco = null;
+  };
+  cv.onwheel = e => { e.preventDefault(); v3.zoom = Math.max(0.5, Math.min(3, v3.zoom * (e.deltaY < 0 ? 1.1 : 0.9))); };
+  const ciclo = () => { if (v3.gira) v3.yaw += 0.012; disegna3D(); v3.raf = requestAnimationFrame(ciclo); };
+  ciclo();
+}
+function chiudi3D() { cancelAnimationFrame(v3.raf); const m = $("modale3d"); if (m) m.remove(); v3.cv = null; }
+document.addEventListener("keydown", e => { if (e.key === "Escape") chiudi3D(); });
+
+function disegna3D() {
+  if (!v3.cv || !v3.cv.isConnected) return;
+  v3.etichette = render3D(v3.cv, v3.p, v3.ton, v3.bem, v3);
+}
+function render3D(cv, p, ton, bem, st) {
+  const esiti = st.esiti || null;
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const cx = cv.getContext("2d");
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+  const C = colori();
+  const colEs = s => esiti && esiti[s] === "ok" ? C.verde : esiti && esiti[s] === "no" ? C.rosso : C.accento;
+  const TV = 5, L = 2.2, LUNGO = TV * L, MZ = 3.1, SP = 0.7;
+  const inizio = p.tastoMax <= 5 ? 1 : p.tastoMin;
+  const ca = Math.cos(st.yaw), sa = Math.sin(st.yaw), cb = Math.cos(st.pitch), sb = Math.sin(st.pitch);
+  const D = 24, mx = imp.mancino ? -1 : 1;
+  // Punto su cui centrare la visuale: il tasto del primo dito (barrè o dito 1)
+  // Centro: il tasto accanto a quello del primo dito (barrè o dito 1)
+  let fFuoco = p.barre > 0 ? p.barre : 0;
+  if (!fFuoco) for (let s = 0; s < 6; s++) if (p.dita[s] === 1 && p.tasti[s] > 0) fFuoco = p.tasti[s];
+  if (!fFuoco) { const pr = p.tasti.filter(t => t > 0); fFuoco = pr.length ? Math.min(...pr) : inizio; }
+  fFuoco = Math.min(fFuoco + 1, inizio + TV - 1);
+  const xF = st.intero ? LUNGO / 2 - 0.4 : (fFuoco - inizio + 0.5) * L;
+  const raw = (x, y, z) => {
+    x = (x - xF) * mx;
+    const x1 = x * ca + z * sa, z1 = -x * sa + z * ca;
+    const y2 = y * cb + z1 * sb, z2 = -y * sb + z1 * cb;
+    const s = D / (D + z2);
+    return [x1 * s, -y2 * s, z2, s];
+  };
+  const [, YF] = raw(xF, 0.3, 0);
+  let ex = 0, ey = 0;
+  for (const x of [Math.max(-2.6, xF - (st.intero ? 99 : 2.4 * L)), Math.min(LUNGO + 1.8, xF + (st.intero ? 99 : 2.4 * L))]) for (const y of [-SP - 1.1, 0.6]) for (const z of [-MZ - 0.9, MZ + 0.3]) {
+    const [X, Y] = raw(x, y, z);
+    ex = Math.max(ex, Math.abs(X)); ey = Math.max(ey, Math.abs(Y - YF));
+  }
+  let k = Math.min(w / 2 / ex, h / 2 / ey) * 0.98 * st.zoom;
+  let ox = w / 2, oy = h / 2 - YF * k;
+  if (st.intero) {   // nelle schede: tutto il manico, riempiendo il riquadro
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+    for (const x of [-2.6, LUNGO + 1.8]) for (const y of [-SP - 1.1, 0.6]) for (const z of [-MZ - 0.3, MZ + 0.3]) {
+      const [X, Y] = raw(x, y, z); a = Math.min(a, X); b = Math.max(b, X); c = Math.min(c, Y); d = Math.max(d, Y);
+    }
+    k = Math.min(w * 0.98 / (b - a), h * 0.96 / (d - c)) * st.zoom;
+    ox = w / 2 - (a + b) / 2 * k; oy = h / 2 - (c + d) / 2 * k;
+  }
+  const P = (x, y, z) => { const [X, Y, Z, s] = raw(x, y, z); return { x: ox + X * k, y: oy + Y * k, z: Z, s: s * k }; };
+  const poli = (pts, fill) => { cx.beginPath(); pts.forEach((q, i) => i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y)); cx.closePath(); cx.fillStyle = fill; cx.fill(); };
+  const linea = (a, b, col, sp, cap) => { cx.strokeStyle = col; cx.lineWidth = Math.max(0.5, sp); cx.lineCap = cap || "butt"; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); };
+  const disco = (x, y, z, r, fill) => { const pts = []; for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2; pts.push(P(x + Math.cos(t) * r, y, z + Math.sin(t) * r)); } poli(pts, fill); };
+  const zs = s => (s - 2.5) * 1.05;   // 6ª corda (Mi basso) verso chi guarda
+  const x0 = -0.4, x1 = LUNGO + 0.4;
+
+  // Manico: le facce del blocco, dalla più lontana
+  const V = (x, y, z) => P(x, y, z);
+  const facce = [
+    { pts: [V(x0, 0, -MZ), V(x1, 0, -MZ), V(x1, 0, MZ), V(x0, 0, MZ)], col: "#4a2e1f" },
+    { pts: [V(x0, -SP, -MZ), V(x1, -SP, -MZ), V(x1, 0, -MZ), V(x0, 0, -MZ)], col: "#2f1d13" },
+    { pts: [V(x0, -SP, MZ), V(x1, -SP, MZ), V(x1, 0, MZ), V(x0, 0, MZ)], col: "#2f1d13" },
+    { pts: [V(x0, -SP, -MZ), V(x0, -SP, MZ), V(x0, 0, MZ), V(x0, 0, -MZ)], col: "#3a2418" },
+    { pts: [V(x1, -SP, -MZ), V(x1, -SP, MZ), V(x1, 0, MZ), V(x1, 0, -MZ)], col: "#3a2418" },
+    { pts: [V(x0, -SP, -MZ), V(x1, -SP, -MZ), V(x1, -SP, MZ), V(x0, -SP, MZ)], col: "#24160e" },
+  ];
+  facce.forEach(f => f.zm = f.pts.reduce((a, q) => a + q.z, 0) / 4);
+  facce.sort((a, b) => b.zm - a.zm).forEach(f => poli(f.pts, f.col));
+  // venatura leggera del legno
+  for (let i = 0; i < 9; i++) { const z = -MZ + 0.35 + i * 0.68; linea(P(x0, 0.002, z), P(x1, 0.002, z + 0.15), "rgba(0,0,0,.12)", 0.05 * P(LUNGO / 2, 0, z).s); }
+
+  // Segnatasti (pallini madreperla)
+  for (let i = 0; i < TV; i++) {
+    const n = inizio + i, xc = (i + 0.5) * L;
+    if (n === 5) disco(xc, 0.005, 0, 0.38, "rgba(240,232,214,.85)");
+  }
+  // Tasti metallici e capotasto
+  for (let i = 0; i <= TV; i++) {
+    const a = P(i * L, 0.05, -MZ), b = P(i * L, 0.05, MZ), sm = (a.s + b.s) / 2;
+    if (i === 0 && inizio === 1) {
+      linea(P(-0.15, 0.2, -MZ), P(-0.15, 0.2, MZ), "#efe8d6", 0.32 * sm);
+      linea(P(-0.15, 0.32, -MZ), P(-0.15, 0.32, MZ), "#fffaf0", 0.08 * sm);
+    } else {
+      linea(a, b, "#9da3a8", 0.14 * sm);
+      linea(P(i * L, 0.1, -MZ), P(i * L, 0.1, MZ), "#e9edf0", 0.05 * sm);
+    }
+  }
+  // Ombre delle corde
+  for (let s = 0; s < 6; s++) { const z = zs(s); linea(P(x0, 0.004, z + 0.14), P(x1, 0.004, z + 0.14), "rgba(0,0,0,.35)", (0.12 - s * 0.012) * P(LUNGO / 2, 0, z).s); }
+
+  // Dita e barrè: prima le ombre, poi gli oggetti dal più lontano
+  const yD = 0.6, rD = 0.5, oggetti = [];
+  if (p.barre > 0) {
+    const xb = (p.barre - inizio + 0.5) * L;
+    linea(P(xb + 0.15, 0.006, zs(p.barreDa) + 0.25), P(xb + 0.15, 0.006, zs(p.barreA) + 0.25), "rgba(0,0,0,.3)", 0.8 * P(xb, 0, 0).s, "round");
+    const a = P(xb, yD, zs(p.barreDa)), b = P(xb, yD, zs(p.barreA));
+    oggetti.push({ z: Math.min(a.z, b.z), disegna: () => {
+      const sm = (a.s + b.s) / 2;
+      linea(a, b, mixa(colEs(p.barreDa), 0.25, "#000000"), 2 * rD * sm, "round");
+      linea(a, b, colEs(p.barreDa), 1.6 * rD * sm, "round");
+      const off = { x: 0, y: -0.35 * rD * sm };
+      linea({ x: a.x + off.x, y: a.y + off.y }, { x: b.x + off.x, y: b.y + off.y }, mixa(colEs(p.barreDa), 0.5, "#ffffff"), 0.35 * rD * sm, "round");
+      const q = a; cx.fillStyle = C.suAccento; cx.font = "700 " + (rD * 1.2 * q.s) + "px " + FONT[imp.font][1];
+      cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("1", q.x, q.y);
+    } });
+  }
+  for (let s = 0; s < 6; s++) {
+    const f = p.tasti[s];
+    if (f <= 0) continue;
+    if (p.barre > 0 && f === p.barre && s >= p.barreDa && s <= p.barreA) continue;
+    const xs = (f - inizio + 0.5) * L, z = zs(s);
+    disco(xs + 0.15, 0.006, z + 0.25, rD * 1.05, "rgba(0,0,0,.3)");
+    const q = P(xs, yD, z);
+    oggetti.push({ z: q.z, disegna: () => {
+      const r = rD * q.s;
+      const g = cx.createRadialGradient(q.x - r * 0.35, q.y - r * 0.4, r * 0.1, q.x, q.y, r);
+      const ac = colEs(s); g.addColorStop(0, mixa(ac, 0.55, "#ffffff")); g.addColorStop(0.55, ac); g.addColorStop(1, mixa(ac, 0.35, "#000000"));
+      cx.fillStyle = g; cx.beginPath(); cx.arc(q.x, q.y, r, 0, Math.PI * 2); cx.fill();
+      if (p.dita[s] > 0) {
+        cx.fillStyle = C.suAccento; cx.font = "700 " + (r * 1.15) + "px " + FONT[imp.font][1];
+        cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(String(p.dita[s]), q.x, q.y + r * 0.05);
+      }
+    } });
+  }
+  // Corde (sopra le ombre, sotto le dita più vicine)
+  for (let s = 5; s >= 0; s--) {
+    const z = zs(s), a = P(x0, 0.22, z), b = P(x1, 0.22, z), sm = (a.s + b.s) / 2;
+    const col = esiti && esiti[s] === "ok" ? C.verde : esiti && esiti[s] === "no" ? C.rosso : s < 3 ? "#d8c39a" : "#eeeeee", w0 = 0.13 - s * 0.014;
+    if (p.tasti[s] < 0) cx.globalAlpha = 0.45;
+    linea(a, b, mixa(col.length === 7 ? col : "#eeeeee", 0.35, "#000000"), w0 * sm);
+    linea(a, b, col, w0 * 0.55 * sm);
+    cx.globalAlpha = 1;
+  }
+  oggetti.sort((a, b) => b.z - a.z).forEach(o => o.disegna());
+
+  // Corde a vuoto / mute, nomi delle note, tasto di partenza
+  const fam = FONT[imp.font][1];
+  cx.textAlign = "center"; cx.textBaseline = "middle";
+  const etichette = [];
+  for (let s = 0; s < 6; s++) {
+    const f = p.tasti[s], z = zs(s);
+    const q = P(-1.05, 0.25, z), r = 0.28 * q.s;
+    // Numero della corda, in ordine dalla 1ª (Mi cantino) alla 6ª (Mi basso)
+    const qn = P(-2.0, 0.25, z), rn = 0.3 * qn.s;
+    cx.fillStyle = f < 0 ? C.grigio : C.testo;
+    cx.beginPath(); cx.arc(qn.x, qn.y, rn * 1.15, 0, Math.PI * 2);
+    cx.fillStyle = "rgba(118,118,128,.16)"; cx.fill();
+    cx.fillStyle = f < 0 ? C.grigio : C.testo; cx.font = "700 " + (rn * 1.35) + "px " + fam;
+    cx.fillText(String(6 - s), qn.x, qn.y + rn * 0.05);
+    if (f < 0) { cx.fillStyle = C.rossoX; cx.font = "700 " + (r * 2.4) + "px " + fam; cx.fillText("×", q.x, q.y); }
+    else if (f === 0) { cx.strokeStyle = C.testo; cx.lineWidth = Math.max(1, r * 0.35); cx.beginPath(); cx.arc(q.x, q.y, r, 0, Math.PI * 2); cx.stroke(); }
+    if (f >= 0) {
+      const classe = (ACCORDATURA[s] + f) % 12, t = P(LUNGO + 1.15, 0.25, z);
+      cx.fillStyle = classe === ton ? C.accento : C.grigio;
+      cx.font = (classe === ton ? "700 " : "500 ") + (0.62 * t.s) + "px " + fam;
+      cx.fillText(nomeNota(classe, bem, st.it), t.x, t.y);
+      etichette.push({ x: t.x, y: t.y, r: 0.9 * t.s });
+    }
+  }
+  if (inizio > 1) {
+    // sotto il bordo del manico, staccato dalla tastiera
+    const q = P(0.5 * L, -SP, -MZ - 0.15);
+    cx.textBaseline = "top";
+    cx.fillStyle = C.testo; cx.font = "700 " + (0.62 * q.s) + "px " + fam;
+    cx.fillText(inizio + "° tasto", q.x, q.y + 0.35 * q.s);
+    cx.textBaseline = "middle";
+  }
+  return etichette;
 }
 
 applicaStile();
