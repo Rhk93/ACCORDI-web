@@ -71,6 +71,8 @@
   .scheda canvas { width:100%; display:block; cursor:pointer; }
   .tab { text-align:center; color:var(--grigio); font-size:calc(12px*var(--st)); font-variant-numeric:tabular-nums; }
   .scheda .duo { padding:0 6px; }
+  .scheda button.b.pieno, body.vetro .scheda button.b.pieno { background:var(--accento); color:var(--suAccento); font-weight:800;
+    box-shadow:0 4px 12px rgba(0,0,0,.18); }
   .scheda button.b { width:100%; margin-top:6px; background:var(--riempi); box-shadow:none; color:var(--accento); }
   .spiega { color:var(--grigio); font-size:calc(14px*var(--st)); margin:8px 4px 10px; line-height:1.4; }
   .nascosto { display:none !important; }
@@ -756,7 +758,7 @@ function scheda(p, indice, tipo, conSuona, titolo, ton, esiti) {
     const msg = el("div", "esitoProva");
     const bp = bottone("🎤 Prova", false, () => avviaProva(p, ton, tipo, c, cv, bp, msg));
     duo.appendChild(bp);
-    duo.appendChild(bottone("🧊 3D", false, () => apri3D(p, ton, tipo)));
+    const b3 = bottone("🧊 3D", false, () => apri3D(p, ton, tipo)); b3.classList.add("pieno"); duo.appendChild(b3);
     c.appendChild(duo); c.appendChild(msg);
   }
   return c;
@@ -949,6 +951,9 @@ function costruisciOpzioni(centraSelezione) {
   });
   reset.style.width = "100%"; reset.style.marginTop = "24px";
   o.appendChild(reset);
+  const cr = el("div", "spiega", "Copyright © " + new Date().getFullYear() + " Ignazio Paolicelli");
+  cr.style.textAlign = "center"; cr.style.marginTop = "22px";
+  o.appendChild(cr);
   o.scrollTop = y;
   if (centraSelezione) [[rt, imp.tema], [rc, imp.accento]].forEach(([r, i]) => { const b = r.children[i]; if (b) r.scrollLeft = b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2; });
   else o.querySelectorAll(".riga").forEach((r, i) => { if (prima[i] != null) r.scrollLeft = prima[i]; });
